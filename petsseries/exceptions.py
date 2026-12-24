@@ -41,6 +41,10 @@ class PetsSeriesNetworkError(PetsSeriesError):
     pass
 
 
+class CommandNotSentError(PetsSeriesError):
+    """A command certainly did not reach the device, so it is safe to try again."""
+
+
 class PetsSeriesValidationError(PetsSeriesError):
     """Input validation errors."""
 
