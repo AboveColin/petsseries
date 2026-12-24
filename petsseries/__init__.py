@@ -10,6 +10,7 @@ from .tuya_mobile import TuyaMobileClient
 from .devices import DevicesManager
 from .discovery import DiscoveryManager, get_discovery_config
 from .exceptions import (
+    CommandNotSentError,
     PetsSeriesAPIError,
     PetsSeriesAuthError,
     PetsSeriesConfigurationError,
@@ -62,6 +63,7 @@ __all__ = [
     "TuyaMobileClient",
     # Exceptions
     "PetsSeriesError",
+    "CommandNotSentError",
     "PetsSeriesAPIError",
     "PetsSeriesAuthError",
     "PetsSeriesNetworkError",

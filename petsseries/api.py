@@ -7,6 +7,7 @@ data retrieval, and device management for the PetsSeries application.
 
 import asyncio
 import hashlib
+import json
 import logging
 from typing import Any, Callable, Dict, List, Optional, Union
 
@@ -20,7 +21,7 @@ from .decorators import handle_api_errors, validate_device_id, validate_local_ke
 from .devices import DevicesManager
 from .discovery import DiscoveryManager
 from .events import EventsManager
-from .exceptions import PetsSeriesValidationError
+from .exceptions import CommandNotSentError, PetsSeriesValidationError
 from .homes import HomesManager
 
 # Import MealsManager
@@ -1018,7 +1019,7 @@ class PetsSeriesClient:
             return False
         result = await self._tuya_action(
             "thing.m.device.dp.publish",
-            {"devId": device_id, "gwId": device_id, "dps": __import__("json").dumps(dps, separators=(",", ":"))},
+            {"devId": device_id, "gwId": device_id, "dps": json.dumps(dps, separators=(",", ":"))},
             device_id=device_id,
         )
         if result.get("success") is False or result.get("errorCode") or result.get("errorMsg"):
@@ -1027,6 +1028,40 @@ class PetsSeriesClient:
                 f"{result.get('errorCode') or 'unknown'} {result.get('errorMsg') or ''}".strip()
             )
         return True
+
+    async def publish_cloud_dps_once(self, device_id: str, dps: Dict[str, Any]) -> None:
+        """Write device DPs, and send the command at most once.
+
+        :meth:`publish_cloud_dps` sends a command again after any error, also
+        after a timeout. That is right for a setting, but a feed command that
+        arrives twice feeds twice.
+
+        Raises:
+            CommandNotSentError: The device did not get the command. It is safe
+                to try again.
+            Exception: Any other error leaves open whether the device got it.
+        """
+        try:
+            session = await self.tuya_session(device_id)
+        except Exception as err:
+            raise CommandNotSentError(f"no Tuya session: {err}") from err
+        payload = {
+            "devId": device_id,
+            "gwId": device_id,
+            "dps": json.dumps(dps, separators=(",", ":")),
+        }
+        try:
+            result = await session.client._call(
+                "thing.m.device.dp.publish", payload, version="1.0"
+            )
+        except (RuntimeError, aiohttp.ClientConnectorError) as err:
+            # RuntimeError: the cloud answered with an error. ConnectorError: the
+            # command never left.
+            raise CommandNotSentError(str(err)) from err
+        if isinstance(result, dict) and (
+            result.get("success") is False or result.get("errorCode") or result.get("errorMsg")
+        ):
+            raise CommandNotSentError(f"{result.get('errorCode')} {result.get('errorMsg')}")
 
     async def get_voice_recordings(self, device_id: str) -> list[VoiceRecording]:
         """List the meal voice recordings of a feeder.
