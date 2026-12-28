@@ -5,7 +5,6 @@ This module defines a hierarchy of exceptions for better error handling
 and more specific error reporting.
 """
 
-from typing import Optional
 
 
 class PetsSeriesError(Exception):
@@ -19,7 +18,7 @@ class PetsSeriesError(Exception):
 class PetsSeriesAPIError(PetsSeriesError):
     """Error from API responses."""
 
-    def __init__(self, message: str, status_code: Optional[int] = None):
+    def __init__(self, message: str, status_code: int | None = None):
         super().__init__(message)
         self.status_code = status_code
 

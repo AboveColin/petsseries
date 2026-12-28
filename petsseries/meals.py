@@ -7,7 +7,7 @@ MealsManager module for handling meal-related operations in the PetsSeriesClient
 import logging
 import re
 import urllib.parse
-from typing import Any, List
+from typing import Any
 
 import aiohttp  # type: ignore[import-not-found]
 
@@ -50,7 +50,7 @@ def _wire_amount(value: Any) -> int:
     return int(amount)
 
 
-def _meal_body(meal: Meal, repeat_days: List[int]) -> dict:
+def _meal_body(meal: Meal, repeat_days: list[int]) -> dict:
     """Return the CreateMealRequest body. POST and the full PATCH use it."""
     return {
         "name": meal.name,
@@ -84,7 +84,7 @@ class MealsManager:
         self.client = client
         self.config = Config()
 
-    async def get_meals(self, home: Home) -> List[Meal]:
+    async def get_meals(self, home: Home) -> list[Meal]:
         """
         Get meals for the selected home.
         """
@@ -140,7 +140,7 @@ class MealsManager:
         url = f"{self.config.home_url(home)}/meals/{meal.id}"
 
         # Normalize repeat days to a list of ints
-        repeat_days: List[int] = (
+        repeat_days: list[int] = (
             meal.repeat_days if meal.repeat_days else [1, 2, 3, 4, 5, 6, 7]
         )
 
@@ -157,9 +157,9 @@ class MealsManager:
                     updated_data = await response.json()
                     _LOGGER.info("Meal %s updated successfully.", meal.id)
 
-                    def _ensure_int_list(value: Any, fallback: List[int]) -> List[int]:
+                    def _ensure_int_list(value: Any, fallback: list[int]) -> list[int]:
                         if isinstance(value, list):
-                            result: List[int] = []
+                            result: list[int] = []
                             for v in value:
                                 try:
                                     result.append(int(v))
@@ -226,7 +226,7 @@ class MealsManager:
         """
         await self.client.ensure_token_valid()
         if meal.repeat_days is None:
-            repeat_days: List[int] = [1, 2, 3, 4, 5, 6, 7]
+            repeat_days: list[int] = [1, 2, 3, 4, 5, 6, 7]
         else:
             repeat_days = meal.repeat_days
 

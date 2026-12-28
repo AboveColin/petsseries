@@ -9,7 +9,8 @@ import asyncio
 import hashlib
 import json
 import logging
-from typing import Any, Callable, Dict, List, Optional, Union
+from typing import Any
+from collections.abc import Callable
 
 import aiohttp  # type: ignore[import-not-found]
 
@@ -63,35 +64,35 @@ class PetsSeriesClient:
         token_file="tokens.json",
         access_token=None,
         refresh_token=None,
-        tuya_credentials: Optional[Dict[str, str]] = None,
-        token_save_callback: Optional[Callable] = None,
+        tuya_credentials: dict[str, str] | None = None,
+        token_save_callback: Callable | None = None,
         id_token=None,
     ):
         self.auth = AuthManager(
             token_file, access_token, refresh_token, save_callback=token_save_callback
         )
         self.auth.id_token = id_token
-        self.session: Optional[aiohttp.ClientSession] = None
-        self.headers: Dict[str, str] = {}
-        self.headers_token: Dict[str, str] = {}
+        self.session: aiohttp.ClientSession | None = None
+        self.headers: dict[str, str] = {}
+        self.headers_token: dict[str, str] = {}
         self.timeout = aiohttp.ClientTimeout(total=Timeouts.REQUEST)
         self.config = Config()
-        self.tuya_client: Optional[TuyaClient] = None  # type: ignore
+        self.tuya_client: TuyaClient | None = None  # type: ignore
         self.tuya_device_credentials: list = []  # List of device credentials (manually set)
         # Cached Tuya mobile sessions, one per Philips app (backend key), reused
         # across cloud calls. Re-logging in on every call trips Tuya's daily
         # login cap (USER_SESSION_LIMIT), so each is logged in once and reused
         # until it expires.
-        self._tuya_sessions: Dict[str, TuyaSession] = {}
+        self._tuya_sessions: dict[str, TuyaSession] = {}
         # Dial code of the account's country for the Tuya thirdLogin of an app
         # without a fixed code (HomeID). Set per client, so two clients for
         # accounts in different countries do not share the process-wide
         # PETSERIES_TUYA_COUNTRY_CODE.
-        self.tuya_country_code: Optional[str] = None
+        self.tuya_country_code: str | None = None
         self._tuya_lock = asyncio.Lock()
         # Device id -> backend key, filled by get_devices(). A device the client
         # has not listed yet is taken to be a Pet Series app device.
-        self._device_backends: Dict[str, str] = {}
+        self._device_backends: dict[str, str] = {}
 
         # Initialize managers
         self.meals = MealsManager(self)
@@ -189,7 +190,7 @@ class PetsSeriesClient:
         self._tuya_sessions.clear()
         await self.auth.close()
 
-    def _find_device_credential(self, device_id: str) -> Optional[Dict[str, Any]]:
+    def _find_device_credential(self, device_id: str) -> dict[str, Any] | None:
         """
         Find a device credential by device_id.
 
@@ -205,8 +206,8 @@ class PetsSeriesClient:
         return None
 
     def get_device_credentials(
-        self, device_id: Optional[str] = None
-    ) -> Union[List[Dict[str, Any]], Dict[str, Any], None]:
+        self, device_id: str | None = None
+    ) -> list[dict[str, Any]] | dict[str, Any] | None:
         """
         Get Tuya credentials for a specific device or all devices.
 
@@ -223,7 +224,7 @@ class PetsSeriesClient:
         return self._find_device_credential(device_id)
 
     @validate_device_id
-    def get_device_local_key(self, device_id: str) -> Optional[str]:
+    def get_device_local_key(self, device_id: str) -> str | None:
         """
         Get the local key for a specific device.
 
@@ -240,7 +241,7 @@ class PetsSeriesClient:
         return device.get("local_key") if device else None
 
     @validate_device_id
-    def get_device_ip(self, device_id: str) -> Optional[str]:
+    def get_device_ip(self, device_id: str) -> str | None:
         """
         Get the local IP address for a specific device.
 
@@ -262,8 +263,8 @@ class PetsSeriesClient:
         self,
         device_id: str,
         local_key: str,
-        ip: Optional[str] = None,
-        name: Optional[str] = None,
+        ip: str | None = None,
+        name: str | None = None,
     ) -> None:
         """
         Manually set device credentials (localKey, IP) for a device.
@@ -303,7 +304,7 @@ class PetsSeriesClient:
             return
 
         # Add new device
-        new_device: Dict[str, Any] = {
+        new_device: dict[str, Any] = {
             "device_id": device_id,
             "local_key": local_key,
         }
@@ -505,8 +506,8 @@ class PetsSeriesClient:
             return devices
 
     async def get_cloud_device_credentials(
-        self, homes: Optional[List[Home]] = None, country_code: str = "1", region: str = "eu"
-    ) -> List[Dict[str, Any]]:
+        self, homes: list[Home] | None = None, country_code: str = "1", region: str = "eu"
+    ) -> list[dict[str, Any]]:
         """Retrieve local Tuya credentials using the authenticated Philips login.
 
         Philips' WebRTC credential endpoint returns the local key; no mobile
@@ -516,7 +517,7 @@ class PetsSeriesClient:
         if not self.auth.id_token:
             return []
         homes = homes if homes is not None else await self.get_homes()
-        device_ids: List[str] = []
+        device_ids: list[str] = []
         for home in homes:
             for device in await self.get_devices(home):
                 if device.vendor_id:
@@ -533,7 +534,7 @@ class PetsSeriesClient:
             _LOGGER.warning("Unable to retrieve Tuya credentials from Philips: %s", error)
         return credentials
 
-    def configure_tuya_credentials(self, credentials: Dict[str, Any]) -> bool:
+    def configure_tuya_credentials(self, credentials: dict[str, Any]) -> bool:
         """Attach a local Tuya client from credentials returned by Philips."""
         if TuyaClient is None:
             return False
@@ -760,7 +761,7 @@ class PetsSeriesClient:
         await self.close()
 
     # Tuya methods
-    def get_tuya_status(self) -> Optional[Dict[str, Any]]:
+    def get_tuya_status(self) -> dict[str, Any] | None:
         """
         Get the status of the Tuya device.
 
@@ -804,13 +805,13 @@ class PetsSeriesClient:
         return backend_for(self._device_backends.get(device_id))
 
     @property
-    def _tuya_mobile(self) -> Optional[TuyaMobileClient]:
+    def _tuya_mobile(self) -> TuyaMobileClient | None:
         """The Pet Series app's Tuya client, for callers written before HomeID."""
         tuya = self._tuya_sessions.get(PET_SERIES.key)
         return tuya.client if tuya else None
 
     async def tuya_session(
-        self, device_id: str, country_code: Optional[str] = None
+        self, device_id: str, country_code: str | None = None
     ) -> TuyaSession:
         """Return the logged-in Tuya session of the app that holds this device."""
         backend = self.device_backend(device_id)
@@ -823,12 +824,12 @@ class PetsSeriesClient:
     async def _tuya_action(
         self,
         action: str,
-        payload: Dict[str, Any],
+        payload: dict[str, Any],
         *,
         device_id: str,
         version: str = "1.0",
-        country_code: Optional[str] = None,
-    ) -> Dict[str, Any]:
+        country_code: str | None = None,
+    ) -> dict[str, Any]:
         """Call a Tuya mobile action in the session of the device's own app.
 
         Logging in on every call trips Tuya's daily login cap
@@ -860,7 +861,7 @@ class PetsSeriesClient:
                 return await tuya.client._call(action, payload, version=version)
 
     async def _tuya_login(
-        self, backend: Backend, country_code: Optional[str] = None, *, force: bool = False
+        self, backend: Backend, country_code: str | None = None, *, force: bool = False
     ) -> TuyaSession:
         """(Re)establish one app's cached Tuya session from the Philips token.
 
@@ -896,7 +897,7 @@ class PetsSeriesClient:
         self._tuya_sessions[backend.key] = tuya
         return tuya
 
-    async def get_cloud_device_status(self, device_id: str) -> Dict[str, Any]:
+    async def get_cloud_device_status(self, device_id: str) -> dict[str, Any]:
         """Read device DPs through the Philips/Tuya cloud channel."""
         if not self.auth.id_token:
             return {}
@@ -908,7 +909,7 @@ class PetsSeriesClient:
             return nested.get("dps", nested)
         return result if isinstance(result, dict) else {}
 
-    async def get_cloud_device_definition(self, device_id: str) -> Dict[str, Any]:
+    async def get_cloud_device_definition(self, device_id: str) -> dict[str, Any]:
         """Read the Tuya device metadata and DP schema without changing state."""
         if not self.auth.id_token:
             return {}
@@ -919,7 +920,7 @@ class PetsSeriesClient:
             return result["result"]
         return result if isinstance(result, dict) else {}
 
-    async def get_cloud_webrtc_config(self, device_id: str) -> Dict[str, Any]:
+    async def get_cloud_webrtc_config(self, device_id: str) -> dict[str, Any]:
         """Read the live Tuya WebRTC/P2P signaling config for a camera.
 
         Uses ``thing.m.ipc.rtc.config.get``, the read-only mobile endpoint the
@@ -939,7 +940,7 @@ class PetsSeriesClient:
             return result["result"]
         return result if isinstance(result, dict) else {}
 
-    async def get_cloud_firmware_info(self, device_id: str) -> list[Dict[str, Any]]:
+    async def get_cloud_firmware_info(self, device_id: str) -> list[dict[str, Any]]:
         """Read Tuya OTA metadata without starting an update.
 
         The mobile SDK uses ``thing.m.device.upgrade.info`` v1.2.  The
@@ -964,7 +965,7 @@ class PetsSeriesClient:
 
     async def get_product_firmware_info(
         self, product_key: str, device_id: str
-    ) -> list[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         """Read product-level OTA metadata through the mobile SDK endpoint."""
         if not self.auth.id_token or not product_key:
             return []
@@ -985,7 +986,7 @@ class PetsSeriesClient:
         return []
 
     async def download_firmware_package(
-        self, upgrade: Dict[str, Any], destination: str, *, max_bytes: int = 512 * 1024 * 1024
+        self, upgrade: dict[str, Any], destination: str, *, max_bytes: int = 512 * 1024 * 1024
     ) -> str:
         """Download an OTA artifact for offline inspection; never install it."""
         url = upgrade.get("url")
@@ -1013,7 +1014,7 @@ class PetsSeriesClient:
             raise ValueError("OTA MD5 verification failed")
         return destination
 
-    async def publish_cloud_dps(self, device_id: str, dps: Dict[str, Any]) -> bool:
+    async def publish_cloud_dps(self, device_id: str, dps: dict[str, Any]) -> bool:
         """Write device DPs through the Philips/Tuya cloud channel."""
         if not self.auth.id_token:
             return False
@@ -1029,7 +1030,7 @@ class PetsSeriesClient:
             )
         return True
 
-    async def publish_cloud_dps_once(self, device_id: str, dps: Dict[str, Any]) -> None:
+    async def publish_cloud_dps_once(self, device_id: str, dps: dict[str, Any]) -> None:
         """Write device DPs, and send the command at most once.
 
         :meth:`publish_cloud_dps` sends a command again after any error, also
@@ -1125,7 +1126,7 @@ class PetsSeriesClient:
             _LOGGER.warning("TuyaClient is not initialized.")
             return False
 
-    def get_flip(self) -> Optional[Dict[str, Any]]:
+    def get_flip(self) -> dict[str, Any] | None:
         """
         Get the status of the Tuya device.
 
@@ -1159,7 +1160,7 @@ class PetsSeriesClient:
             _LOGGER.warning("TuyaClient is not initialized.")
             return False
 
-    def get_osd(self) -> Optional[Dict[str, Any]]:
+    def get_osd(self) -> dict[str, Any] | None:
         """
         Get the OSD status of the Tuya device.
 
@@ -1193,7 +1194,7 @@ class PetsSeriesClient:
             _LOGGER.warning("TuyaClient is not initialized.")
             return False
 
-    def get_private(self) -> Optional[Dict[str, Any]]:
+    def get_private(self) -> dict[str, Any] | None:
         """
         Get the private status of the Tuya device.
 
@@ -1228,7 +1229,7 @@ class PetsSeriesClient:
             _LOGGER.warning("TuyaClient is not initialized.")
             return False
 
-    def get_motion_sensitivity(self) -> Optional[Dict[str, Any]]:
+    def get_motion_sensitivity(self) -> dict[str, Any] | None:
         """
         Get the motion sensitivity status of the Tuya device.
 
@@ -1264,7 +1265,7 @@ class PetsSeriesClient:
             _LOGGER.warning("TuyaClient is not initialized.")
             return False
 
-    def get_nightvision_level(self) -> Optional[Dict[str, Any]]:
+    def get_nightvision_level(self) -> dict[str, Any] | None:
         """
         Get the night vision level status of the Tuya device.
 
@@ -1298,7 +1299,7 @@ class PetsSeriesClient:
             _LOGGER.warning("TuyaClient is not initialized.")
             return False
 
-    def get_motion_switch(self) -> Optional[Dict[str, Any]]:
+    def get_motion_switch(self) -> dict[str, Any] | None:
         """
         Get the motion switch status of the Tuya device.
         """
@@ -1327,7 +1328,7 @@ class PetsSeriesClient:
             _LOGGER.warning("TuyaClient is not initialized.")
             return False
 
-    def get_anti_flicker_level(self) -> Optional[Dict[str, Any]]:
+    def get_anti_flicker_level(self) -> dict[str, Any] | None:
         """
         Get the anti-flicker level status of the Tuya device.
         """
@@ -1371,7 +1372,7 @@ class PetsSeriesClient:
             _LOGGER.warning("TuyaClient is not initialized.")
             return False
 
-    def get_device_volume(self) -> Optional[Dict[str, Any]]:
+    def get_device_volume(self) -> dict[str, Any] | None:
         """
         Get the device volume status of the Tuya device.
         """
@@ -1415,7 +1416,7 @@ class PetsSeriesClient:
             _LOGGER.warning("TuyaClient is not initialized.")
             return False
 
-    def get_food_weight(self) -> Optional[Dict[str, Any]]:
+    def get_food_weight(self) -> dict[str, Any] | None:
         """
         Get the food weight status of the Tuya device.
         """

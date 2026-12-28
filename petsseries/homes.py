@@ -203,7 +203,7 @@ class HomesManager:
     # HOME INVITE OPERATIONS
     # =========================================================================
 
-    async def get_invites(self, home: Home) -> List[HomeInvite]:
+    async def get_invites(self, home: Home) -> list[HomeInvite]:
         """
         Get all invitations for a home.
 

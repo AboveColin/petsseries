@@ -9,12 +9,12 @@ This module provides functionality for:
 """
 
 import logging
-from typing import Optional
 
 import aiohttp  # type: ignore[import-not-found]
 
 from .config import Config
 from .models import Device, DeviceSettings, Home
+from datetime import UTC
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -194,8 +194,8 @@ class DevicesManager:
         self,
         home: Home,
         device: Device,
-        filter_application_time: Optional[str] = None,
-        feeder_voice_audio_id: Optional[str] = None,
+        filter_application_time: str | None = None,
+        feeder_voice_audio_id: str | None = None,
     ) -> bool:
         """
         Update device settings.
@@ -274,9 +274,9 @@ class DevicesManager:
         Raises:
             aiohttp.ClientResponseError: If the HTTP request fails.
         """
-        from datetime import datetime, timezone
+        from datetime import datetime
 
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
         return await self.update_device_settings(
             home, device, filter_application_time=now
         )

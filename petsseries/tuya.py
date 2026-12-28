@@ -8,7 +8,7 @@ using the TinyTuya library. It interprets device status based on predefined DP c
 """
 
 import logging
-from typing import Dict, Any, Optional
+from typing import Any
 from .dp_codes import DP_CODES
 
 try:
@@ -60,7 +60,7 @@ class TuyaClient:
         self.dp_codes = DP_CODES
         _LOGGER.info("Initialized Tuya device with IP: %s", ip)
 
-    def get_status(self) -> Dict[str, Any]:
+    def get_status(self) -> dict[str, Any]:
         """
         Retrieve the current status of the Tuya device.
 
@@ -79,7 +79,7 @@ class TuyaClient:
             _LOGGER.error("Failed to get Tuya device status: %s", e)
             raise TuyaError(f"Failed to get Tuya device status: {e}") from e
 
-    def _interpret_status(self, dps: Dict[str, Any]) -> Dict[str, Any]:
+    def _interpret_status(self, dps: dict[str, Any]) -> dict[str, Any]:
         """
         Interpret the raw DPS status from the Tuya device.
 
@@ -173,7 +173,7 @@ class TuyaClient:
             _LOGGER.error("Failed to set DP code '%s': %s", dp_code, e)
             raise TuyaError(f"Failed to set DP code '{dp_code}': {e}") from e
 
-    def get_value(self, dp_code: str) -> Optional[Any]:
+    def get_value(self, dp_code: str) -> Any | None:
         """
         Get the value of a specific DP code on the Tuya device.
 
@@ -203,7 +203,7 @@ class TuyaClient:
             _LOGGER.error("Failed to get value for DP code '%s': %s", dp_code, e)
             raise TuyaError(f"Failed to get value for DP code '{dp_code}': {e}") from e
 
-    def _get_dp_id(self, dp_code: str) -> Optional[str]:
+    def _get_dp_id(self, dp_code: str) -> str | None:
         """
         Get the DP ID corresponding to a DP code.
 

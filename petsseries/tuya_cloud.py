@@ -14,7 +14,7 @@ import logging
 import os
 import time
 import uuid
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 import aiohttp
 
@@ -49,7 +49,7 @@ class TuyaCloudClient:
         "in": "https://a1.tuyain.com/api.json",
     }
     
-    def __init__(self, region: str = "eu", ch_key: Optional[str] = None, signer: Optional[NativeTuyaSigner] = None):
+    def __init__(self, region: str = "eu", ch_key: str | None = None, signer: NativeTuyaSigner | None = None):
         """
         Initialize the Tuya Cloud Client.
         
@@ -113,7 +113,7 @@ class TuyaCloudClient:
         # Swap bytes: A B C D -> B A D C
         return m[8:16] + m[0:8] + m[24:32] + m[16:24]
     
-    def _sign_request(self, params: Dict, post_data_str: Optional[str] = None) -> str:
+    def _sign_request(self, params: dict, post_data_str: str | None = None) -> str:
         """
         Sign API request using Tuya's signature algorithm.
         
@@ -163,7 +163,7 @@ class TuyaCloudClient:
             hashlib.sha256
         ).hexdigest()
     
-    async def _call_api(self, action: str, business_params: Optional[Dict] = None) -> Dict:
+    async def _call_api(self, action: str, business_params: dict | None = None) -> dict:
         """
         Call Tuya API endpoint.
         
@@ -298,7 +298,7 @@ class TuyaCloudClient:
         _LOGGER.info(f"Successfully logged in to Tuya. User ID: {self.user_id}")
         return True
     
-    async def get_webrtc_config(self, device_id: str) -> Dict:
+    async def get_webrtc_config(self, device_id: str) -> dict:
         """
         Get WebRTC configuration for a camera device, including localKey.
         
@@ -326,7 +326,7 @@ class TuyaCloudClient:
         
         return result
     
-    async def get_device_list(self) -> List[Dict]:
+    async def get_device_list(self) -> list[dict]:
         """
         Get list of devices from Tuya.
         
@@ -347,7 +347,7 @@ class TuyaCloudClient:
         
         return devices
     
-    async def get_device_keys(self, device_ids: List[str]) -> Dict[str, str]:
+    async def get_device_keys(self, device_ids: list[str]) -> dict[str, str]:
         """
         Get local keys for devices.
         
@@ -408,7 +408,7 @@ class TuyaCloudClient:
             
             return keys
     
-    async def get_device_credentials_with_webrtc(self, device_ids: List[str]) -> List[Dict]:
+    async def get_device_credentials_with_webrtc(self, device_ids: list[str]) -> list[dict]:
         """
         Get device credentials using WebRTC config endpoint.
         
@@ -459,7 +459,7 @@ class TuyaCloudClient:
         
         return credentials
     
-    async def get_device_credentials(self) -> List[Dict]:
+    async def get_device_credentials(self) -> list[dict]:
         """
         Get complete device credentials including local keys.
         
@@ -517,11 +517,11 @@ class TuyaCloudClient:
 
 async def get_tuya_credentials_from_philips(
     philips_id_token: str,
-    tuya_device_ids: List[str],
+    tuya_device_ids: list[str],
     country_code: str = "1",
     region: str = "eu",
-    ch_key: Optional[str] = None
-) -> Tuple[List[Dict], Optional[str]]:
+    ch_key: str | None = None
+) -> tuple[list[dict], str | None]:
     """
     Get Tuya device credentials using Philips OAuth token and WebRTC config endpoint.
     
@@ -560,9 +560,9 @@ async def get_tuya_credentials_from_philips(
 async def tuya_mobile_action_from_philips(
     philips_id_token: str,
     action: str,
-    payload: Dict[str, Any],
+    payload: dict[str, Any],
     country_code: str = "1",
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Execute an app-compatible Tuya mobile action with a Philips token."""
     signer = NativeTuyaSigner.from_environment()
     async with aiohttp.ClientSession() as session:
@@ -575,7 +575,7 @@ async def get_tuya_credentials_from_philips_legacy(
     philips_id_token: str,
     country_code: str = "1",
     region: str = "eu"
-) -> Tuple[List[Dict], Optional[str]]:
+) -> tuple[list[dict], str | None]:
     """
     Legacy function to get Tuya device credentials using standard device list API.
     

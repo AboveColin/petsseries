@@ -6,7 +6,6 @@ EventsManager module for handling event-related operations in the PetsSeriesClie
 
 import logging
 import urllib.parse
-from typing import List, Optional
 
 import aiohttp  # type: ignore[import-not-found]
 
@@ -49,8 +48,8 @@ class EventsManager:
         from_date,
         to_date,
         types: str = "none",
-        size: Optional[int] = None,
-    ) -> List[Event]:
+        size: int | None = None,
+    ) -> list[Event]:
         """
         Get events for the selected home within a date range.
 

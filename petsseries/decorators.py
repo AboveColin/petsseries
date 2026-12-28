@@ -7,7 +7,8 @@ and other cross-cutting concerns.
 
 import logging
 from functools import wraps
-from typing import Any, Awaitable, Callable, TypeVar, cast
+from typing import Any, TypeVar, cast
+from collections.abc import Awaitable, Callable
 
 try:
     import aiohttp  # type: ignore[import-not-found]

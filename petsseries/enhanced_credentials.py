@@ -9,7 +9,6 @@ import asyncio
 import json
 import logging
 import os
-from typing import Dict, List, Optional, Tuple
 
 from .api import PetsSeriesClient
 from .exceptions import PetsSeriesAPIError
@@ -18,7 +17,7 @@ from .tuya_cloud import TuyaCloudClient, get_tuya_credentials_from_philips
 _LOGGER = logging.getLogger(__name__)
 
 
-async def get_device_info_from_philips(client: PetsSeriesClient) -> List[Dict]:
+async def get_device_info_from_philips(client: PetsSeriesClient) -> list[dict]:
     """
     Get device information from Philips API including Tuya deviceId.
 
@@ -58,12 +57,12 @@ async def get_device_info_from_philips(client: PetsSeriesClient) -> List[Dict]:
 
 
 async def get_complete_device_credentials(
-    email_code: Optional[str] = None,
-    email: Optional[str] = None,
+    email_code: str | None = None,
+    email: str | None = None,
     tokens_file: str = "tokens.json",
     country_code: str = "1",
     tuya_region: str = "eu"
-) -> Tuple[List[Dict], Optional[str]]:
+) -> tuple[list[dict], str | None]:
     """
     Get complete device credentials including Tuya localKey if possible.
 
@@ -116,7 +115,7 @@ async def get_complete_device_credentials(
         _LOGGER.info(f"Found {len(philips_devices)} devices from Philips")
 
         # Try to get Tuya credentials
-        tuya_credentials: List[Dict] = []
+        tuya_credentials: list[dict] = []
         tuya_error = None
 
         if client.auth.id_token:
@@ -167,7 +166,7 @@ async def get_complete_device_credentials(
 
 
 async def save_credentials_to_file(
-    credentials: List[Dict],
+    credentials: list[dict],
     output_file: str = "device_credentials.json"
 ) -> None:
     """
@@ -182,7 +181,7 @@ async def save_credentials_to_file(
     _LOGGER.info(f"Saved {len(credentials)} device credentials to {output_file}")
 
 
-def format_credentials_for_display(credentials: List[Dict]) -> str:
+def format_credentials_for_display(credentials: list[dict]) -> str:
     """
     Format credentials for human-readable display.
 

@@ -22,12 +22,10 @@ import asyncio
 import json
 import logging
 import sys
-from typing import List, Dict
 
 from petsseries import (
     PetsSeriesClient,
     get_tuya_credentials_from_philips,
-    AuthManager,
 )
 
 logging.basicConfig(
@@ -37,7 +35,7 @@ logging.basicConfig(
 _LOGGER = logging.getLogger(__name__)
 
 
-def display_credentials(credentials: List[Dict]) -> None:
+def display_credentials(credentials: list[dict]) -> None:
     """Display device credentials in a formatted way."""
     print(f"\nFound {len(credentials)} device(s) with Tuya credentials:\n")
     
@@ -86,7 +84,7 @@ def display_credentials(credentials: List[Dict]) -> None:
             print(f"    protocol_version: \"3.4\"")
 
 
-async def get_credentials_from_client() -> List[Dict]:
+async def get_credentials_from_client() -> list[dict]:
     """Get credentials using PetsSeriesClient."""
     client = PetsSeriesClient()
     
@@ -115,7 +113,7 @@ async def get_credentials_from_client() -> List[Dict]:
         await client.close()
 
 
-async def get_credentials_with_token(token: str, country: str, region: str) -> List[Dict]:
+async def get_credentials_with_token(token: str, country: str, region: str) -> list[dict]:
     """Get credentials using a specific token."""
     credentials, error = await get_tuya_credentials_from_philips(
         token,
