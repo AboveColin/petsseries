@@ -9,13 +9,15 @@ Supports PKCE-based OAuth 2.0 authorization code flow.
 import asyncio
 import base64
 import hashlib
+import inspect
 import json
 import logging
 import os
 import secrets
 import time
 import urllib.parse
-from typing import Any, Awaitable, Callable, Dict, Optional
+from typing import Any
+from collections.abc import Awaitable, Callable
 
 import aiofiles
 import aiohttp
@@ -55,10 +57,10 @@ class AuthManager:
 
     def __init__(
         self,
-        token_file: Optional[str] = "tokens.json",
-        access_token: Optional[str] = None,
-        refresh_token: Optional[str] = None,
-        save_callback: Optional[Callable[..., Awaitable[None] | None]] = None,
+        token_file: str | None = "tokens.json",
+        access_token: str | None = None,
+        refresh_token: str | None = None,
+        save_callback: Callable[..., Awaitable[None] | None] | None = None,
     ):
         """
         Initialize the AuthManager.
@@ -69,7 +71,7 @@ class AuthManager:
             refresh_token (Optional[str]): Existing refresh token.
             save_callback (Optional[callable]): Callback to save tokens asynchronously.
         """
-        self.token_file_path: Optional[str]
+        self.token_file_path: str | None
         if token_file:
             self.token_file_path = os.path.join(os.path.dirname(__file__), token_file)
             _LOGGER.info(
@@ -82,8 +84,8 @@ class AuthManager:
         self.access_token = access_token
         self.refresh_token = refresh_token
         self.save_callback = save_callback
-        self.id_token: Optional[str] = None
-        self.session: Optional[aiohttp.ClientSession] = None
+        self.id_token: str | None = None
+        self.session: aiohttp.ClientSession | None = None
         self.timeout = aiohttp.ClientTimeout(total=10.0)
         self._refresh_lock = asyncio.Lock()
 
@@ -115,7 +117,7 @@ class AuthManager:
             return
 
         try:
-            async with aiofiles.open(self.token_file_path, "r") as file:
+            async with aiofiles.open(self.token_file_path) as file:
                 raw_token_content = await file.read()
             token_content: Any = json.loads(raw_token_content)
             self.access_token = token_content.get("access_token")
@@ -249,7 +251,7 @@ class AuthManager:
         _LOGGER.debug("Token expiration time: %s, Current time: %s", exp, current_time)
         return exp < current_time
 
-    async def refresh_access_token(self) -> Dict[str, str]:
+    async def refresh_access_token(self) -> dict[str, str]:
         """
         Refresh the access token using the refresh token.
 
@@ -308,7 +310,7 @@ class AuthManager:
             except Exception as e:
                 raise AuthError(f"Unexpected error during token refresh: {e}") from e
 
-    async def request_email_code(self, email: str) -> Dict[str, Any]:
+    async def request_email_code(self, email: str) -> dict[str, Any]:
         """Send a one-time login code to an email address."""
         email = email.strip()
         if not email or "@" not in email:
@@ -342,7 +344,7 @@ class AuthManager:
         for base in (Config.cdc_base_url, Config.authui_base_url):
             session.cookie_jar.update_cookies(cookies, response_url=URL(base))
 
-    async def login_with_email_code(self, email: str, code: str, vtoken: Optional[str] = None) -> Dict[str, Any]:
+    async def login_with_email_code(self, email: str, code: str, vtoken: str | None = None) -> dict[str, Any]:
         """Exchange an emailed OTP for OAuth tokens using the CDC/OIDC flow."""
         if not code.strip():
             raise AuthError("The email code is required")
@@ -355,7 +357,7 @@ class AuthManager:
                 pass
         except aiohttp.ClientError as err:
             raise AuthError(f"Unable to initialize Philips login session: {err}") from err
-        data: Dict[str, str] = {
+        data: dict[str, str] = {
             "apiKey": Config.cdc_api_key,
             "code": code.strip(),
             "lang": "en",
@@ -482,10 +484,10 @@ class AuthManager:
         uid: str,
         uid_signature: str,
         context: str,
-        signature_timestamp: Optional[str] = None,
-    ) -> tuple[str, str, Optional[str], Optional[str]]:
+        signature_timestamp: str | None = None,
+    ) -> tuple[str, str, str | None, str | None]:
         """Obtain the AuthUI consent payload required by OIDC continuation."""
-        params: Dict[str, str] = {
+        params: dict[str, str] = {
             "UID": uid,
             "UIDSignature": uid_signature,
             "clientID": Config.oidc_client_id,
@@ -522,11 +524,11 @@ class AuthManager:
         session: aiohttp.ClientSession,
         login_token: str,
         context: str,
-        consent: Optional[str] = None,
-        uid: Optional[str] = None,
-        signature: Optional[str] = None,
+        consent: str | None = None,
+        uid: str | None = None,
+        signature: str | None = None,
     ) -> str:
-        params: Dict[str, str] = {
+        params: dict[str, str] = {
             "login_token": login_token,
             "client_id": Config.oidc_client_id,
             "context": context,
@@ -567,7 +569,7 @@ class AuthManager:
             raise AuthError(detail or "OIDC continuation did not return an authorization code")
         return code
 
-    async def _exchange_code(self, code: str, verifier: str) -> Dict[str, Any]:
+    async def _exchange_code(self, code: str, verifier: str) -> dict[str, Any]:
         session = await self._get_session()
         data = {"grant_type": "authorization_code", "code": code, "redirect_uri": Config.oidc_redirect_uri, "client_id": Config.oidc_client_id, "code_verifier": verifier}
         async with session.post(Config.token_url, data=data) as response:
@@ -596,9 +598,9 @@ class AuthManager:
 
     async def save_tokens(
         self,
-        access_token: Optional[str] = None,
-        refresh_token: Optional[str] = None,
-        id_token: Optional[str] = None,
+        access_token: str | None = None,
+        refresh_token: str | None = None,
+        id_token: str | None = None,
     ) -> None:
         """
         Save the updated tokens back to tokens.json.
@@ -624,7 +626,7 @@ class AuthManager:
                 "id_token": self.id_token,
             }
             if self.save_callback:
-                if asyncio.iscoroutinefunction(self.save_callback):
+                if inspect.iscoroutinefunction(self.save_callback):
                     try:
                         await self.save_callback(self.access_token, self.refresh_token, self.id_token)
                     except TypeError:
@@ -687,7 +689,7 @@ class AuthManager:
         digest = hashlib.sha256(verifier.encode("utf-8")).digest()
         return base64.urlsafe_b64encode(digest).decode("utf-8").replace("=", "")
 
-    async def get_openid_configuration(self) -> Dict[str, Any]:
+    async def get_openid_configuration(self) -> dict[str, Any]:
         """
         Fetch the OpenID Connect discovery document.
 
@@ -713,9 +715,9 @@ class AuthManager:
 
     async def get_authorization_url(
         self,
-        code_verifier: Optional[str] = None,
-        state: Optional[str] = None,
-    ) -> Dict[str, str]:
+        code_verifier: str | None = None,
+        state: str | None = None,
+    ) -> dict[str, str]:
         """
         Generate the authorization URL for the PKCE OAuth flow.
 
@@ -770,7 +772,7 @@ class AuthManager:
         self,
         authorization_code: str,
         code_verifier: str,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """
         Exchange an authorization code for access and refresh tokens.
 
@@ -837,7 +839,7 @@ class AuthManager:
             raise AuthError(f"Request exception during token exchange: {e}") from e
 
     @staticmethod
-    def parse_callback_url(callback_url: str) -> Dict[str, Optional[str]]:
+    def parse_callback_url(callback_url: str) -> dict[str, str | None]:
         """
         Parse the callback URL to extract the authorization code and state.
 

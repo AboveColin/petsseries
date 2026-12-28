@@ -9,7 +9,6 @@ This module provides functionality for:
 """
 
 import logging
-from typing import Optional
 
 import aiohttp  # type: ignore[import-not-found]
 
@@ -31,7 +30,7 @@ class DiscoveryManager:
     - App version requirements
     """
 
-    def __init__(self, session: Optional[aiohttp.ClientSession] = None):
+    def __init__(self, session: aiohttp.ClientSession | None = None):
         """
         Initialize the DiscoveryManager.
 

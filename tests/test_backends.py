@@ -10,7 +10,7 @@ rather than a shorter list, and Tuya calls run in the device's own app.
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -442,7 +442,7 @@ class TestVoiceAndEvents:
         _, homeid = backends
         client.events.config = client.config
         homeid.json("/api/homes/h1/events", {"item": []})
-        now = datetime(2026, 1, 2, tzinfo=timezone.utc)
+        now = datetime(2026, 1, 2, tzinfo=UTC)
 
         await client.events.get_events(
             Home(id="h1", name="x", backend="homeid"), now, now, size=200

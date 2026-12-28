@@ -11,7 +11,7 @@ from tuya_mobile.signer import PurePythonTuyaSigner as _PurePythonTuyaSigner
 
 class PurePythonTuyaSigner(_PurePythonTuyaSigner):
     @classmethod
-    def from_environment(cls) -> "PurePythonTuyaSigner":
+    def from_environment(cls) -> PurePythonTuyaSigner:
         from .tuya_app import PHILIPS_APP
 
         return cls(**PHILIPS_APP)
